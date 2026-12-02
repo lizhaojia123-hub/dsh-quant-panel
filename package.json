@@ -1,23 +1,17 @@
 {
   "name": "dsh-quant-panel",
-  "version": "1.0.2",
-  "description": "谷形选股面板：CYC 成本均线体系下的金山谷 / 银山谷 / 金三角 形态选股 + 持仓离场监控",
+  "version": "2.0.0",
+  "description": "谷形选股面板（client-only）：CYC 成本均线体系下的金山谷/银山谷/金三角形态选股",
   "type": "module",
   "main": "index.js",
   "exports": {
-    ".": {
-      "default": "./index.js"
-    },
-    "./client": {
-      "default": "./client.js"
-    },
+    ".": { "default": "./index.js" },
+    "./client": { "default": "./client.js" },
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./package.json": "./package.json"
   },
   "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    },
+    "bundle": { "patch": "./cordis.patch.yml" },
     "client": {
       "inject": [
         "@deepseek-ai/dsh-client-ui-renderer",
@@ -26,22 +20,7 @@
       "platform": "web"
     }
   },
-  "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.2.0-alpha.1"
-  },
-  "files": [
-    "index.js",
-    "engine.js",
-    "client.js",
-    "cordis.patch.yml",
-    "public/"
-  ],
-  "keywords": [
-    "dsh",
-    "dshm",
-    "stock",
-    "quant",
-    "选股"
-  ],
+  "peerDependencies": { "@deepseek-ai/cordis": "~4.2.0-alpha.1" },
+  "keywords": ["dsh", "dshm", "stock", "quant", "选股"],
   "license": "MIT"
 }
