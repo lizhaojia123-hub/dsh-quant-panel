@@ -277,6 +277,44 @@ function analyze(bars, opt) {
 }
 
 // ---------------------------------------------------------------- 数据层（浏览器，全部 CORS）
+
+// ---------------------------------------------------------------- JSONP（绕过 CORS）
+let __cbSeq = 0
+function jsonp(url, timeoutMs) {
+  const to = timeoutMs || 15000
+  return new Promise(function (resolve, reject) {
+    const cb = '__qc' + (++__cbSeq) + '_' + Math.random().toString(36).slice(2, 8)
+    let done = false
+    const script = document.createElement('script')
+    const timer = setTimeout(function () {
+      if (done) return
+      done = true
+      cleanup()
+      reject(new Error('timeout'))
+    }, to)
+    function cleanup() {
+      clearTimeout(timer)
+      try { delete window[cb] } catch (e) { window[cb] = undefined }
+      if (script.parentNode) script.parentNode.removeChild(script)
+    }
+    window[cb] = function (data) {
+      if (done) return
+      done = true
+      cleanup()
+      resolve(data)
+    }
+    script.onerror = function () {
+      if (done) return
+      done = true
+      cleanup()
+      reject(new Error('jsonp error'))
+    }
+    script.src = url.replace('__CB__', cb)
+    document.head.appendChild(script)
+  })
+}
+
+
 function adjustDividends(bars, threshold) {
   const th = threshold == null ? 0.22 : threshold
   const out = bars.map((b) => ({ ...b }))
@@ -296,20 +334,18 @@ function adjustDividends(bars, threshold) {
 
 /** 腾讯 K 线（CORS *，可并行） */
 async function fetchKline(symbol, n) {
-  const url = `https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${symbol},day,,,${n || 90},qfq`
-  const r = await fetch(url, { mode: 'cors' })
-  if (!r.ok) throw new Error('HTTP ' + r.status)
-  const js = await r.json()
-  const dd = (js.data || {})[symbol] || {}
-  const kl = dd.qfqday || dd.day || []
+  const url = 'https://quotes.sina.cn/cn/api/jsonp_v2.php/__CB__/CN_MarketDataService.getKLineData'
+    + '?symbol=' + symbol + '&scale=240&ma=no&datalen=' + (n || 90)
+  const arr = await jsonp(url, 20000)
+  if (!Array.isArray(arr)) throw new Error('bad kline data')
   const bars = []
-  for (const it of kl) {
-    const o = parseFloat(it[1]), c = parseFloat(it[2])
-    const h = parseFloat(it[3]), l = parseFloat(it[4]), v = parseFloat(it[5])
+  for (const it of arr) {
+    const o = parseFloat(it.open), c = parseFloat(it.close)
+    const h = parseFloat(it.high), l = parseFloat(it.low), v = parseFloat(it.volume)
     if (!isFinite(o) || !isFinite(c)) continue
-    bars.push({ date: it[0], open: o, close: c, high: h, low: l, volume: v })
+    bars.push({ date: it.day, open: o, close: c, high: h, low: l, volume: v })
   }
-  bars.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+  bars.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0 })
   return bars.length >= 30 ? adjustDividends(bars) : bars
 }
 
@@ -317,18 +353,18 @@ async function fetchKline(symbol, n) {
 async function fetchStockList() {
   const all = []
   for (let page = 1; page <= 70; page++) {
-    const url = `https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData?page=${page}&num=100&sort=symbol&asc=1&node=hs_a&symbol=&_s_r_a=page`
+    const url = 'https://vip.stock.finance.sina.com.cn/quotes_service/api/jsonp_v2.php/__CB__/Market_Center.getHQNodeData'
+      + '?page=' + page + '&num=100&sort=symbol&asc=1&node=hs_a&symbol=&_s_r_a=page'
     let rows
     try {
-      const r = await fetch(url, { mode: 'cors' })
-      rows = await r.json()
+      rows = await jsonp(url, 20000)
     } catch (e) {
       if (page === 1) throw e
       break
     }
     if (!Array.isArray(rows) || !rows.length) break
     for (const x of rows) if (x.name) x.name = String(x.name).replace(/\s+/g, '')
-    all.push(...rows)
+    all.push.apply(all, rows)
     if (rows.length < 100) break
   }
   return all
@@ -376,7 +412,7 @@ function normalizeSymbol(text) {
 async function scanKlines(symbols, opt) {
   const o = opt || {}
   const n = o.n || 90
-  const workers = o.workers || 12
+  const workers = o.workers || 6
   const onProgress = o.onProgress
   const out = new Map()
   const queue = symbols.slice()
