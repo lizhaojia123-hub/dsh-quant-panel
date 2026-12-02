@@ -1,6 +1,7 @@
-# 谷形选股 — 空 bundle patch（顶层必须是 YAML 数组）
+# 谷形选股 — bundle patch
 #
-# 本插件为 client-only：UI、数据抓取、选股计算全部在客户端完成
-# （腾讯 K 线 / 新浪列表均带 CORS 头，WebView 可直接请求）。
-# 宿主端不注册任何插件行，因此保持为空数组。
-[]
+# 加载插件自身：宿主端 index.js 是空实现（不依赖 webServer，不会 pending），
+# 客户端 client.js 由 package.json 的 dsh.client 声明自动加载，
+# 在左侧栏注册「谷」按钮并提供完整选股面板（数据抓取与计算都在客户端完成）。
+- id: quant-panel
+  name: 'dsh-quant-panel'
