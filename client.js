@@ -1,4 +1,4 @@
-window.__ModuleLoader__.load({id:`dsh-quant-panel`,factory:require=>{var module={exports:{}};var exports=module.exports;Object.defineProperty(exports,Symbol.toStringTag,{value:`Module`});let react=require(`react`);
+window.__ModuleLoader__.load({id:`@deepseek-ai/dsh-quant-panel`,factory:require=>{var module={exports:{}};var exports=module.exports;Object.defineProperty(exports,Symbol.toStringTag,{value:`Module`});let react=require(`react`);
 
 /* ===== 引擎（浏览器版） ===== */
 /**
