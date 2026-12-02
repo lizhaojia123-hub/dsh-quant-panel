@@ -1,7 +1,8 @@
 # 谷形选股 — bundle patch
 #
-# 加载插件自身：宿主端 index.js 是空实现（不依赖 webServer，不会 pending），
-# 客户端 client.js 由 package.json 的 dsh.client 声明自动加载，
-# 在左侧栏注册「谷」按钮并提供完整选股面板（数据抓取与计算都在客户端完成）。
-- id: quant-panel
-  name: 'dsh-quant-panel'
+# 必须使用 insert 语法：DSHM 的延迟挂载只认 pure-insert bundle，
+# 直接写 `- id:` 会被判定为非 pure-insert 而跳过（实测日志：
+# "用户插件延迟挂载：跳过非 pure-insert bundle（保持同步加载）"）。
+- insert:
+    - id: quant-panel
+      name: '@deepseek-ai/dsh-quant-panel'
