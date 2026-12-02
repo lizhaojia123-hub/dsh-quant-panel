@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<base href="/quant/">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d1014">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<title>谷形选股</title>
+<link rel="icon" href="static/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="static/icon.svg">
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- 顶部 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">谷</div>
+      <div>
+        <h1>谷形选股</h1>
+        <div class="sub">金山谷 · 银山谷 · 金三角</div>
+      </div>
+    </div>
+    <button class="icon-btn" id="btnSettings" title="参数设置">⚙</button>
+  </header>
+
+  <!-- 状态条 -->
+  <div class="statusbar">
+    <span class="dot" id="statusDot"></span>
+    <span id="statusText">就绪</span>
+    <span class="spacer"></span>
+    <span class="cache" id="cacheInfo">缓存 —</span>
+  </div>
+
+  <!-- 参数面板 -->
+  <section class="panel collapsed" id="settingsPanel">
+    <div class="panel-head" onclick="toggleSettings()">
+      <span>扫描参数</span><span class="chev" id="chev">▾</span>
+    </div>
+    <div class="panel-body">
+      <div class="grid2">
+        <label>最低成交额
+          <select id="cfgMinAmount">
+            <option value="100000000">1 亿</option>
+            <option value="200000000" selected>2 亿</option>
+            <option value="500000000">5 亿</option>
+            <option value="1000000000">10 亿</option>
+          </select>
+        </label>
+        <label>最低总市值
+          <select id="cfgMinCap">
+            <option value="500000">50 亿</option>
+            <option value="800000" selected>80 亿</option>
+            <option value="1500000">150 亿</option>
+            <option value="3000000">300 亿</option>
+          </select>
+        </label>
+        <label>距 20 线上限
+          <select id="cfgMaxDist">
+            <option value="8">8%（严格）</option>
+            <option value="12" selected>12%（推荐）</option>
+            <option value="20">20%（宽松）</option>
+          </select>
+        </label>
+        <label>60 日位置上限
+          <select id="cfgMaxPos">
+            <option value="100">不限</option>
+            <option value="80">80%（宽松）</option>
+            <option value="70" selected>70%（推荐）</option>
+            <option value="60">60%（严格）</option>
+            <option value="50">50%（只做深谷）</option>
+          </select>
+        </label>
+        <label>均线类型
+          <select id="cfgMode">
+            <option value="cyc" selected>CYC 成本均线（推荐）</option>
+            <option value="ma">MA 移动均线</option>
+          </select>
+        </label>
+        <label>试跑只数
+          <select id="cfgLimit">
+            <option value="0" selected>全市场</option>
+            <option value="100">前 100 只</option>
+            <option value="300">前 300 只</option>
+            <option value="600">前 600 只</option>
+          </select>
+        </label>
+      </div>
+      <div class="checks">
+        <label class="chk"><input type="checkbox" id="cfgNoST" checked> 排除 ST / 退市</label>
+        <label class="chk"><input type="checkbox" id="cfgNoStar" checked> 排除科创板</label>
+        <label class="chk"><input type="checkbox" id="cfgNoBse" checked> 排除北交所</label>
+      </div>
+      <div class="panel-actions">
+        <button class="btn ghost" onclick="resetConfig()">恢复默认</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 扫描按钮 / 进度 -->
+  <section class="scan-box">
+    <button class="btn primary" id="btnScan" onclick="startScan()">
+      <span id="scanBtnText">开始扫描</span>
+    </button>
+    <div class="progress-wrap hidden" id="progressWrap">
+      <div class="progress-info">
+        <span id="progressStage">准备中…</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-detail" id="progressDetail"></div>
+      <button class="btn tiny ghost" onclick="cancelScan()">取消</button>
+    </div>
+  </section>
+
+  <!-- 筛选标签 + 导出 -->
+  <nav class="tabs hidden" id="tabs">
+    <button class="tab active" data-filter="all">全部 <b id="cntAll">0</b></button>
+    <button class="tab" data-filter="fresh">刚形成 <b id="cntFresh">0</b></button>
+    <button class="tab" data-filter="金三角">金三角 <b id="cntJJ">0</b></button>
+    <button class="tab" data-filter="金山谷">金山谷 <b id="cntJS">0</b></button>
+    <button class="tab" data-filter="银山谷">银山谷 <b id="cntYS">0</b></button>
+  </nav>
+
+  <div class="export-bar hidden" id="exportBar">
+    <span class="export-label">导出本次结果</span>
+    <button class="btn tiny ghost" onclick="exportData('scan','csv')">CSV</button>
+    <button class="btn tiny ghost" onclick="exportData('scan','xlsx')">Excel</button>
+  </div>
+
+  <!-- 结果列表 -->
+  <main id="results"></main>
+
+  <!-- 空态 -->
+  <div class="empty" id="emptyState">
+    <div class="empty-icon">📈</div>
+    <p>点「开始扫描」，从全市场筛选<br>刚形成金山谷 / 银山谷 / 金三角的股票</p>
+    <p class="hint">全市场约 1000+ 只候选，首次扫描约 15–20 秒<br>同一交易日再次扫描走缓存，1–2 秒出结果</p>
+  </div>
+
+  <!-- 自选股 / 持仓管理 -->
+  <section class="watch-box">
+    <div class="panel-head" onclick="toggleWatch()">
+      <span>自选股 / 持仓管理</span>
+      <span class="chev" id="chev2">▾</span>
+    </div>
+    <div class="panel-body" id="watchBody">
+      <div class="watch-summary" id="watchSummary">还没有添加股票</div>
+      <div class="watch-input">
+        <input id="watchSymbol" placeholder="代码 600519" inputmode="numeric">
+        <input id="watchCost" placeholder="成本价" inputmode="decimal">
+        <input id="watchShares" placeholder="股数(选填)" inputmode="numeric">
+      </div>
+      <div class="watch-actions">
+        <button class="btn small primary" onclick="addWatch()">添加</button>
+        <button class="btn small ghost" onclick="refreshWatch()">刷新全部</button>
+        <button class="btn small ghost" onclick="exportData('watch','xlsx')">导出 Excel</button>
+        <button class="btn small ghost" onclick="exportData('watch','csv')">CSV</button>
+      </div>
+      <p class="hint">成本价请填<b>复权后</b>价格：送转股会让名义股价变化（如比亚迪 10 送 20 后股价变 1/3），
+        按除权前的老价格填会导致盈亏显示错误。</p>
+      <div id="watchList"></div>
+
+      <div class="exit-guide">
+        <div class="guide-title">离场信号说明（基于成本均线 CYC）</div>
+        <ul>
+          <li><b>跌破 5 日成本线</b> — 主信号；连续 3 日站不回即升级为强离场</li>
+          <li><b>5 日成本线死叉 10 日成本线</b> — 短期动能转弱</li>
+          <li><b>跌破 20 日成本线</b> — 中期趋势破位，山谷形态失效</li>
+          <li><b>MACD 死叉</b> — 尤其零轴上方死叉，动能衰竭</li>
+          <li><b>放量大跌</b> — 单日跌超 3% 且量能放大 1.5 倍</li>
+          <li><b>止损线</b> — 浮亏达 -7% 强制离场</li>
+        </ul>
+        <div class="guide-title" style="margin-top:10px">成本均线 CYC 说明</div>
+        <p class="hint" style="margin:0">
+          CYC(n) = n 日成交额加权均价 = Σ(典型价×成交量) / Σ(成交量)。<br>
+          与 MA 不同，它按成交量加权，反映该价位堆积的真实筹码成本，
+          放量日的价格影响更大。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    数据来源：新浪财经 / 腾讯行情 · 仅供研究，不构成投资建议
+  </footer>
+</div>
+
+<!-- 详情弹层 -->
+<div class="sheet-mask hidden" id="sheetMask" onclick="closeSheet(event)">
+  <div class="sheet" id="sheet" onclick="event.stopPropagation()">
+    <div class="sheet-grab"></div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<script src="static/app.js"></script>
+</body>
+</html>
