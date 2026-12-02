@@ -1,9 +1,4 @@
-/** 谷形选股 — 诊断探针（验证 bundle patch 是否被应用）
- * 如果这个插件被成功加载，apply 会立刻抛错，UI 会显示红色的运行错误。
- * 看到错误 = patch 生效、机制通了；没有任何错误 = patch 没被应用。
- */
+/** 谷形选股 — 宿主端占位（client-only 插件，全部逻辑在 client.js 内） */
 export const name = 'quant-panel'
-export function apply() {
-  throw new Error('QUANT_PROBE_OK: bundle patch applied, plugin loaded')
-}
+export function apply() {}
 export default { name, apply }
