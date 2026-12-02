@@ -1,10 +1,5 @@
-# 谷形选股面板 — bundle patch
+# 谷形选股 — 空 bundle patch
 #
-# 本文件声明插件的加载行。DSHM 的插件管理器（设置 → 插件 → 添加插件）
-# 会把这里的内容合成进 profile，因此插件必须通过 `dsh.bundle.patch` 指向本文件。
-#
-# 插件的两份实现：
-#   · 宿主端 index.js —— 注册 /quant HTTP 路由，提供选股 API 与页面
-#   · 客户端 client.js —— 在左侧栏底部注册金色「谷」按钮，内嵌面板
-- id: quant-panel
-  name: 'dsh-quant-panel'
+# 本插件为 client-only：UI、数据抓取、选股计算全部在浏览器端完成
+# （腾讯 K 线 / 新浪列表均带 CORS 头，浏览器可直连）。
+# 宿主端不需要注册任何插件行，因此本 patch 保持为空。
