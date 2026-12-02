@@ -1,6 +1,6 @@
 {
   "name": "dsh-quant-panel",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "谷形选股面板：CYC 成本均线体系下的金山谷 / 银山谷 / 金三角 形态选股 + 持仓离场监控",
   "type": "module",
   "main": "index.js",
@@ -14,6 +14,9 @@
     "./package.json": "./package.json"
   },
   "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
     "client": {
       "inject": [
         "@deepseek-ai/dsh-client-ui-renderer",
@@ -29,6 +32,7 @@
     "index.js",
     "engine.js",
     "client.js",
+    "cordis.patch.yml",
     "public/"
   ],
   "keywords": ["dsh", "dshm", "stock", "quant", "选股"],
